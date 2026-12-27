@@ -38,13 +38,13 @@
     ]
   },
   "dependencies": {
+    "@getpaseo/client": "0.21.5",
     "pi-judge": "^0.2.0"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
-    "@getpaseo/client": "0.21.5",
     "@getpaseo/plugin": "0.21.5",
     "@types/node": "^24.0.0",
     "@types/react": "~19.2.0",
