@@ -1,0 +1,101 @@
+name: release
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Mark release pending on the commit
+        run: |
+          gh api -X POST "repos/${{ github.repository }}/statuses/$HEAD_SHA" \
+            -f state=pending -f context=release \
+            -f description="release workflow running" \
+            -f target_url="$RUN_URL"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+
+      # Release paths mirror exactly what npm publishes (package.json "files"
+      # plus package.json itself), so this never needs manual maintenance.
+      - name: Derive release paths from package.json
+        id: paths
+        run: |
+          paths=$(jq -r '(.files + ["package.json"]) | join(" ")' package.json)
+          echo "change_path=$paths" >> "$GITHUB_OUTPUT"
+
+      - id: version
+        uses: PaulHatch/semantic-version@5ae1354e589c5a67345fb2c6e65b025ff676d7c7 # v6.0.7
+        with:
+          change_path: ${{ steps.paths.outputs.change_path }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "26.15.1"
+          cache: npm
+
+      - name: Publish to npm (trusted publishing)
+        if: steps.version.outputs.is_tagged == 'false' && steps.version.outputs.changed == 'true'
+        run: |
+          npm ci
+          jq --arg v "${{ steps.version.outputs.version }}" '.version = $v' package.json > package.json.tmp
+          mv package.json.tmp package.json
+          npm publish --provenance
+
+      - name: Tag release
+        if: steps.version.outputs.is_tagged == 'false' && steps.version.outputs.changed == 'true'
+        run: |
+          git tag "${{ steps.version.outputs.version_tag }}"
+          git push origin "${{ steps.version.outputs.version_tag }}"
+
+      - name: Create GitHub Release
+        if: steps.version.outputs.is_tagged == 'false' && steps.version.outputs.changed == 'true'
+        run: gh release create "${{ steps.version.outputs.version_tag }}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Mark release success on the commit
+        if: success()
+        run: |
+          if [ "${{ steps.version.outputs.changed }}" = "true" ] && [ "${{ steps.version.outputs.is_tagged }}" = "false" ]; then
+            desc="published ${{ steps.version.outputs.version_tag }}"
+          else
+            desc="no releasable changes"
+          fi
+          gh api -X POST "repos/${{ github.repository }}/statuses/$HEAD_SHA" \
+            -f state=success -f context=release -f description="$desc" \
+            -f target_url="$RUN_URL"
+
+      - name: Mark release failure on the commit
+        if: failure()
+        run: |
+          gh api -X POST "repos/${{ github.repository }}/statuses/$HEAD_SHA" \
+            -f state=failure -f context=release -f description="release failed" \
+            -f target_url="$RUN_URL"
+
+      - name: Mark release cancelled on the commit
+        if: cancelled()
+        run: |
+          gh api -X POST "repos/${{ github.repository }}/statuses/$HEAD_SHA" \
+            -f state=error -f context=release -f description="release cancelled" \
+            -f target_url="$RUN_URL"

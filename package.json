@@ -1,0 +1,63 @@
+{
+  "name": "paseo-pi-judge",
+  "version": "0.0.0",
+  "description": "Surfaces pi-judge outputs from pi coding-agent sessions as timeline rows.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baegi/paseo-pi-judge.git"
+  },
+  "homepage": "https://github.com/baegi/paseo-pi-judge",
+  "bugs": "https://github.com/baegi/paseo-pi-judge/issues",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "files": [
+    "paseo-plugin.json",
+    "README.md",
+    "index.client.tsx",
+    "index.server.ts",
+    "client/",
+    "server/",
+    "shared/",
+    "assets/"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node test/contract.mjs && node test/pi-sessions.mjs && node test/agent-index.mjs && node test/row-payload.mjs && node test/timeline-service.mjs && node test/judge-view.mjs",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.(ts|tsx|mjs|js|json|md)": [
+      "prettier --write",
+      "eslint --fix"
+    ]
+  },
+  "dependencies": {
+    "pi-judge": "^0.2.0"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
+    "@getpaseo/client": "0.21.5",
+    "@getpaseo/plugin": "0.21.5",
+    "@types/node": "^24.0.0",
+    "@types/react": "~19.2.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "jiti": "^2.7.0",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.3",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "zod": "^4.4.3"
+  }
+}
