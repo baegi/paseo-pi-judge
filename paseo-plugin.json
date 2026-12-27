@@ -3,6 +3,7 @@
   "name": "Pi judge verdicts in timeline",
   "description": "Surfaces pi-judge verdict entries from pi coding-agent sessions as timeline rows.",
   "media": ["assets/allow.png", "assets/defer.png", "assets/deny.png"],
+  "build": [["npm", "ci", "--omit=dev", "--ignore-scripts"]],
   "requirements": {
     "paseo": ">=0.21.5"
   }
