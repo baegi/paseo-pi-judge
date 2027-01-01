@@ -39,7 +39,7 @@
   },
   "dependencies": {
     "@getpaseo/client": "0.23.3",
-    "pi-judge": "^0.2.0"
+    "pi-judge": "^0.4.0"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
